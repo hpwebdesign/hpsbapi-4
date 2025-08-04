@@ -1,0 +1,312 @@
+{% if not seller_name %}
+<style>
+    .shipping-title{
+        font-weight: bold;
+        font-size: 17px;
+        color: #3052aa;
+    }
+    .shipping-title i {
+          margin-right: 10px;
+          font-size: 20px;
+    }
+    #shipping-available{
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+    }
+
+    #shipping-available .shipping-available-info{
+        width: 80%;
+    }
+
+    .shipping-available-info {
+      font-size: 14px;
+    }
+
+    #shipping-available > a{
+        cursor:pointer;
+    }
+
+    #modal-shipping-available .modal-body > img {
+        width: calc(100% / 6 - 10px);
+        margin-bottom: 10px;
+        border-radius: 10px;
+        border: 1px solid #cdcdcd;
+        object-fit: contain;
+        max-height: 35px;
+    }
+
+    #modal-shipping-available .modal-body{
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    #modal-shipping-available .modal-title {
+        display:inline;
+    }
+
+    #modal-shipping-available .close{
+        font-size: 32px;
+    }
+
+    .shipping-options img {
+        border: 2px solid #e5e5e5;
+        border-radius: 7px;
+        height: 40px;
+        margin-right: 6px;
+        padding: 3px;
+    }
+
+    
+
+    .shipping-options img.active {
+        border-color: #006fbf !important;
+    }
+
+    .shipping-options {
+        margin-bottom: 20px;
+    }
+
+    .hpwd-shipping-cost table tr td {
+        font-size: 14px;
+    }
+</style>
+
+<div id="shipping-available">
+
+    <div class="shipping-available-info">
+
+        <h3 class="shipping-title"><i class="fa fa-truck" aria-hidden="true"></i> {{ heading_title }}</h3>
+        <div>{{ description }}</div>
+
+    </div>
+
+    <a data-bs-toggle="modal" data-bs-target="#modal-shipping-available">Show</a>
+
+</div>
+
+
+<div id="modal-shipping-available" data-backdrop="static" data-keyboard="false" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="largeModalReview">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Choose Your Shipping Options</h3>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" style="display:block">
+                <div class="shipping-options">
+                    {% for key,value in shippings %}
+                    <img data-toggle="tooltip" data-placement="top" title="{{ key|upper }}" src="{{ value }}" data-original-title="{{ key|upper }}">
+                    {% endfor %}
+                </div>
+                <form class="form-horizontal">
+                  <div class="row g-3 mb-3">
+                    <!-- Country -->
+                    <div class="col-md-4">
+                      <select name="country_id" id="input-country" class="form-select" required>
+                        <option value="">{{ text_select }}</option>
+                        {% for country in countries %}
+                          <option value="{{ country.country_id }}" {% if country.country_id == country_id %}selected{% endif %}>
+                            {{ country.name }}
+                          </option>
+                        {% endfor %}
+                      </select>
+                    </div>
+
+                    <!-- Zone -->
+                    <div class="col-md-4">
+                      <select name="zone_id" id="input-zone" class="form-select" required>
+                        <!-- Isi dinamis via JS -->
+                      </select>
+                    </div>
+
+                    <!-- Sub-district -->
+                    <div class="col-md-4">
+                      <input type="hidden" name="city" value="">
+                      <select name="sub_district_id" id="input-subdistrict" class="form-select" required>
+                        <!-- Isi dinamis via JS -->
+                      </select>
+                    </div>
+                  </div>
+                </form>
+
+                <hr style="margin: 10px 0;clear: both;width: 100%;">
+
+                <div class="hpwd-shipping-cost">
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+
+    $(document).ready(function(){
+        $('#modal-shipping-available .form-horizontal').hide();
+        $('[data-toggle="tooltip"]').tooltip();
+        $('select[name=\'country_id\']').on('change', function() {
+                $.ajax({
+                    url: 'index.php?route=localisation/country&country_id=' + this.value,
+                    dataType: 'json',
+                    beforeSend: function() {
+                        $('.hpwd-shipping-cost').html('');
+                        $('select[name=\'country_id\']').prop('disabled', true);
+                        $('select[name=\'zone_id\']').prop('disabled', true);
+                        $('select[name=\'sub_district_id\']').prop('disabled', true);
+                    },
+                    complete: function() {
+                        $('select[name=\'country_id\']').prop('disabled', false);
+                        $('select[name=\'zone_id\']').prop('disabled', false);
+                        $('select[name=\'sub_district_id\']').prop('disabled', false);
+                    },
+                    success: function(json) {
+
+                        html = '<option value="">{{ text_select }}</option>';
+
+                        if (json['zone'] && json['zone'] != '') {
+                            for (i = 0; i < json['zone'].length; i++) {
+                                html += '<option value="' + json['zone'][i]['zone_id'] + '"';
+
+                                if (json['zone'][i]['zone_id'] == '{{ zone_id }}') {
+                                    html += ' selected="selected"';
+                                }
+                                var prefix = json['zone'][i]['type'] == 'Kota' ? 'Kota' : 'Kab.';
+                                html += '>' + json['zone'][i]['name'] + '</option>';
+                            }
+                        } else {
+                            html += '<option value="0" selected="selected">{{ text_none }}</option>';
+                        }
+
+                        $('select[name=\'zone_id\']').html(html);
+                        $('select[name=\'zone_id\']').trigger('change');
+                    },
+                    error: function(xhr, ajaxOptions, thrownError) {
+                        alert(thrownError + "\r\n" + xhr.statusText + "\r\n" + xhr.responseText);
+                    }
+                });
+            });
+
+            $('select[name=\'zone_id\']').on('change', function() {
+                $.ajax({
+                    url: 'index.php?route=extension/hpsb/module/hp_shipping_bundle.zone&zone_id=' + this.value,
+                    dataType: 'json',
+                    beforeSend: function() {
+                        $('.hpwd-shipping-cost').html('');
+                        $('select[name=\'zone_id\']').prop('disabled', true);
+                        $('select[name=\'sub_district_id\']').prop('disabled', true);
+                    },
+                    complete: function() {
+                        $('select[name=\'zone_id\']').prop('disabled', false);
+                        $('select[name=\'sub_district_id\']').prop('disabled', false);
+                    },
+                    success: function(json) {
+                        html = '<option value="">{{ text_select }}</option>';
+
+                        if (json['subdistrict'] && json['subdistrict'] != '') {
+                            for (i = 0; i < json['subdistrict'].length; i++) {
+                                html += '<option value="' + json['subdistrict'][i]['sub_district_id'] + '"';
+
+                                html += '>' + json['subdistrict'][i]['name'] + '</option>';
+                            }
+                        } else {
+                            html += '<option value="0" selected="selected">{{ text_none }}</option>';
+                        }
+
+                        $('select[name=\'sub_district_id\']').html(html);
+                        $('input[name=\'postcode\']').val('');
+                    },
+                    error: function(xhr, ajaxOptions, thrownError) {
+                        // alert(thrownError + "\r\n" + xhr.statusText + "\r\n" + xhr.responseText);
+                    }
+                });
+            });
+
+            $('select[name=\'sub_district_id\']').on('change', function() {
+                requestData();
+            });
+        $('.shipping-options img').click(function(){
+            $('#modal-shipping-available .form-horizontal').show();
+            $('.shipping-options img').removeClass('active');
+            $(this).addClass('active');
+
+            if($('select[name=\'sub_district_id\']').val() !== null){
+                requestData();
+            }
+
+            var shipping = $(this).attr('data-original-title');
+
+            
+        });
+
+
+    });
+
+    function requestData(){
+        var subdistrict_id = $('select[name=\'sub_district_id\']').val();
+        var shipping = $('.shipping-options img.active').attr('data-original-title');
+        var country_id = $('select[name=\'country_id\']').val();
+        var zone_id = $('select[name=\'zone_id\']').val();
+        var weight = parseFloat('{{ weight }}');
+
+        var req_data = {
+            'subdistrict_id' : subdistrict_id,
+            'shipping' : shipping,
+            'country_id' : country_id,
+            'zone_id' : zone_id,
+            'weight' : weight,
+            'courier' : shipping
+        };
+
+        $.ajax({
+            url: 'index.php?route=extension/hpsb/module/hp_shipping_bundle.getShippingCost&product_id={{ product_id }}',
+            type: 'post',
+            data: req_data,
+            dataType: 'json',
+            beforeSend: function() {
+                $('.hpwd-shipping-cost').html('<div class="text-center"><i class="fa fa-spinner fa-spin"></i></div>');
+            },
+            success: function(json) {
+                                if (json['error']) {
+                                    $('.hpwd-shipping-cost').html('<div class="text-center">' + json['error'] + '</div>');
+                                } else {
+                                    console.log(json);
+                                    var html = '<div class="text-center">';
+                                    if (json.length > 0){
+                                    html += '<h4>'+ json[0]['name'] +'</h4>';
+                                    }
+                                    html += '<table class="table table-bordered">';
+                                    html += '<thead>';
+                                    html += '<tr>';
+                                    html += '<td>{{ text_service_courier }}</td>';
+                                    html += '<td>{{ text_cost }}</td>';
+                                    html += '<td>{{ text_estimated_delivery }}</td>';
+                                    html += '</tr>';
+                                    html += '</thead>';
+                                    html += '<tbody>';
+                                    if (json.length > 0){
+                                        for (var i = 0; i < json.length; i++) {
+                                            html += '<tr>';
+                                            html += '<td>' + json[i]['service'] + '</td>';
+                                            html += '<td>' + json[i]['cost'] + '</td>';
+                                            html += '<td>' + json[i]['etd'] + '</td>';
+                                            html += '</tr>';
+                                        }
+                                    } else {
+                                        html += '<tr>';
+                                        html += '<td colspan="3" class="text-center">{{ text_shipping_not_available }}</td>';
+                                        html += '</tr>';
+                                    }
+                                    html += '</tbody>';
+                                    html += '</table>';
+
+                                    html += '</div>';
+                                    $('.hpwd-shipping-cost').html(html);
+                                }
+                            }
+        });
+    }
+
+</script>
+{% endif %}

@@ -1,0 +1,163 @@
+{{ header }}{{ column_left }}
+<div id="content">
+    <div class="page-header">
+        <div class="container-fluid">
+            <div class="pull-right">
+                <button type="submit" form="form-zone" data-toggle="tooltip" title="{{ button_save }}" class="btn btn-primary">
+                    <i class="fa fa-save"></i>
+                </button>
+                <a href="{{ cancel }}" data-toggle="tooltip" title="{{ button_cancel }}" class="btn btn-default">
+                    <i class="fa fa-reply"></i>
+                </a>
+            </div>
+            <h1>{{ heading_title }}</h1>
+            <ul class="breadcrumb">
+                {% for breadcrumb in breadcrumbs %}
+                    <li>
+                        <a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    <div class="container-fluid">
+        {% if error_warning %}
+            <div class="alert alert-danger alert-dismissible">
+                <i class="fa fa-exclamation-circle"></i>
+                {{ error_warning }}
+                <button type="button" class="close" data-dismiss="alert">&times;</button>
+            </div>
+        {% endif %}
+        <div class="card">
+            <div class="card-header">
+               
+                    <i class="fa fa-pencil"></i>
+                    {{ text_form }}
+            </div>
+            <div class="card-body">
+                <form action="{{ action }}" method="post" enctype="multipart/form-data" id="form-zone" class="form-horizontal">
+                    <div class="row mb-3">
+                        <label class="col-sm-2 col-form-label" for="input-country">{{ entry_country }}</label>
+                        <div class="col-sm-10">
+                            <select name="country_id" id="input-country" class="form-control">
+                                {% for country in countries %}
+                                    {% if country.country_id == country_id %}
+                                        <option value="{{ country.country_id }}" selected="selected">{{ country.name }}</option>
+                                    {% else %}
+                                        <option value="{{ country.country_id }}">{{ country.name }}</option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row mb-3 required">
+                        <label class="col-sm-2 col-form-label" for="input-shipping-zone">{{ entry_zone }}</label>
+                        <div class="col-sm-10">
+                            <select name="zone_id" id="input-shipping-zone" class="form-control"></select>
+                        </div>
+                    </div>
+                    <div class="row mb-3 required">
+                        <label class="col-sm-2 col-form-label" for="input-shipping-zone">{{ entry_subdistrict }}</label>
+                        <div class="col-sm-10">
+                            <select name="sub_district_id" id="input-shipping-zone" class="form-control"></select>
+                        </div>
+                    </div>
+                    <div class="row mb-3 required">
+                        <label class="col-sm-2 col-form-label" for="input-name">{{ entry_name }}</label>
+                        <div class="col-sm-10">
+                            <input type="text" name="name" value="{{ name }}" placeholder="{{ entry_name }}" id="input-name" class="form-control"/>
+                            {% if error_name %}
+                                <div class="text-danger">{{ error_name }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{{ footer }}
+<script>
+    $(document).ready(() => {
+        $('select[name=\'country_id\']').on('change', function() {
+            $.ajax({
+                url: 'index.php?route=localisation/country.country&user_token={{ user_token }}&country_id=' + this.value,
+                dataType: 'json',
+                beforeSend: function() {
+                    $('select[name=\'country_id\']').prop('disabled', true);
+                },
+                complete: function() {
+                    $('select[name=\'country_id\']').prop('disabled', false);
+                },
+                success: function(json) {
+                    html = '<option value="">{{ text_select }}</option>';
+
+                    if (json['zone'] && json['zone'] != '') {
+                        for (i = 0; i < json['zone'].length; i++) {
+                                html += '<option value="' + json['zone'][i]['zone_id'] + '"';
+
+                        if (json['zone'][i]['zone_id'] == '{{ zone_id }}') {
+                                html += ' selected="selected"';
+                        }
+
+                        var type = json['zone'][i]['type'] == 'Kota' ? 'Kota' : 'Kab.';
+                                    html += '>' + type + ' ' + json['zone'][i]['name'] + '</option>';
+                                    
+                        }
+                    } else {
+                        html += '<option value="0" selected="selected">{{ text_none }}</option>';
+                    }
+
+                    $('select[name=\'zone_id\']').html(html);
+
+                    if ('{{ zone_id }}') {
+                        $('select[name=\'zone_id\']').trigger('change');
+                    }
+
+                    $('#button-save').prop('disabled', false);
+                },
+                error: function(xhr, ajaxOptions, thrownError) {
+                    alert(thrownError + "\r\n" + xhr.statusText + "\r\n" + xhr.responseText);
+                }
+            });
+        });
+        
+        $('select[name=\'country_id\']').trigger('change');
+
+        $('select[name=\'zone_id\']').on('change', function () {
+            $.ajax({
+                url: 'index.php?route=localisation/zone.zone&user_token={{ user_token }}&zone_id=' + this.value,
+                dataType: 'json',
+                beforeSend: function () {
+                    $('select[name=\'zone_id\']').prop('disabled', true);
+                },
+                complete: function () {
+                    $('select[name=\'zone_id\']').prop('disabled', false);
+                },
+                success: function (json) {
+                    html = '<option value="">{{ text_select }}</option>';
+
+                    if (json['subdistrict'] && json['subdistrict'] != '') {
+                        for (i = 0; i < json['subdistrict'].length; i++) {
+                            html += '<option value="' + json['subdistrict'][i]['sub_district_id'] + '"';
+
+                            if (json['subdistrict'][i]['sub_district_id'] == '{{ sub_district_id }}') {
+                                html += ' selected="selected"';
+                            }
+
+                            html += '>' + json['subdistrict'][i]['name'] + '</option>';
+                        }
+                    } else {
+                        html += '<option value="0" selected="selected">{{ text_none }}</option>';
+                    }
+
+                    $('select[name=\'sub_district_id\']').html(html);
+
+                },
+                error: function (xhr, ajaxOptions, thrownError) {
+                    // alert(thrownError + "\r\n" + xhr.statusText + "\r\n" + xhr.responseText);
+                }
+            });
+        });
+    })
+</script>
