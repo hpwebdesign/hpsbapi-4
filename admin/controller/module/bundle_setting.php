@@ -136,6 +136,14 @@ class BundleSetting extends \Opencart\System\Engine\Controller {
             'sort_order' => 1
             ],
             [
+            'code' => 'hpsb_catalog_checkout_checkout',
+            'trigger' => 'catalog/view/checkout/checkout/before',
+            'action' => 'extension/hpsb/event/checkout.checkout_checkout',
+            'description' => '',
+            'status' => 1,
+            'sort_order' => 1
+            ],
+            [
             'code' => 'hpsb_catalog_model_account_get_address',
             'trigger' => 'catalog/model/account/address/getAddress/after',
             'action' => 'extension/hpsb/event/account.address_get_address',
@@ -146,19 +154,43 @@ class BundleSetting extends \Opencart\System\Engine\Controller {
             [
             'code' => 'hpsb_catalog_model_account_add_address',
             'trigger' => 'catalog/model/account/address/addAddress/after',
-            'action' => 'extension/hpsb/event/account.address_add_address_address',
+            'action' => 'extension/hpsb/event/account.address_add_address',
             'description' => '',
             'status' => 1,
             'sort_order' => 1
             ],
-            // [
-            // 'code' => 'hpsb_catalog_view_checkout_shipping_address',
-            // 'trigger' => 'catalog/view/checkout/shipping_address/before',
-            // 'action' => 'extension/hpsb/event/checkout.shipping_address',
-            // 'description' => '',
-            // 'status' => 1,
-            // 'sort_order' => 1
-            // ],
+            [
+            'code' => 'hpsb_catalog_model_account_edit_address',
+            'trigger' => 'catalog/model/account/address/editAddress/after',
+            'action' => 'extension/hpsb/event/account.address_edit_address',
+            'description' => '',
+            'status' => 1,
+            'sort_order' => 1
+            ],
+            [
+            'code' => 'hpsb_catalog_account_address_form',
+            'trigger' => 'catalog/view/account/address_form/before',
+            'action' => 'extension/hpsb/event/account.address_form',
+            'description' => '',
+            'status' => 1,
+            'sort_order' => 1
+            ],
+            [
+            'code' => 'hpsb_catalog_account_address_list',
+            'trigger' => 'catalog/view/account/address/before',
+            'action' => 'extension/hpsb/event/account.address_list',
+            'description' => '',
+            'status' => 1,
+            'sort_order' => 1
+            ],
+            [
+            'code' => 'hpsb_catalog_view_checkout_shipping_address_validate',
+            'trigger' => 'catalog/controller/checkout/shipping_address.save/after',
+            'action' => 'extension/hpsb/event/checkout.shipping_address_validate',
+            'description' => '',
+            'status' => 1,
+            'sort_order' => 1
+            ],
             [
             'code' => 'hpsb_catalog_view_checkout_payment_address',
             'trigger' => 'catalog/view/checkout/payment_address/before',
@@ -167,14 +199,14 @@ class BundleSetting extends \Opencart\System\Engine\Controller {
             'status' => 1,
             'sort_order' => 1
             ],
-            [
-            'code' => 'hpsb_catalog_view_checkout_payment_address',
-            'trigger' => 'catalog/controller/checkout/shipping_address.address/before',
-            'action' => 'extension/hpsb/event/checkout.payment_address',
-            'description' => '',
-            'status' => 1,
-            'sort_order' => 1
-            ],
+            // [
+            // 'code' => 'hpsb_catalog_view_checkout_payment_address',
+            // 'trigger' => 'catalog/controller/checkout/shipping_address.address/before',
+            // 'action' => 'extension/hpsb/event/checkout.payment_address',
+            // 'description' => '',
+            // 'status' => 1,
+            // 'sort_order' => 1
+            // ],
             [
                 'code' => 'hpsb_get_courriers_cost',
                 'trigger' => 'catalog/controller/checkout/confirm.confirm/after',
@@ -1323,8 +1355,8 @@ class BundleSetting extends \Opencart\System\Engine\Controller {
 
     public function flushdata(): void {
         $this->load->model('extension/hpsb/module/bundle_setting');
-        $this->db->query("DELETE FROM " . DB_PREFIX . "setting WHERE `code` LIKE '%module_bundle_status%'");
-        $this->db->query("DELETE FROM " . DB_PREFIX . "setting WHERE `code` LIKE '%module_bundle_setting_status%'");
+        $this->db->query("DELETE FROM " . DB_PREFIX . "setting WHERE `key` = 'module_bundle_status'");
+        $this->db->query("DELETE FROM " . DB_PREFIX . "setting WHERE `key` = 'module_bundle_setting_status'");
         $this->model_extension_hpsb_module_bundle_setting->apiusage(0);
     }
 

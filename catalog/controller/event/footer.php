@@ -10,9 +10,9 @@ class Footer extends \Opencart\System\Engine\Controller {
             $html = "<script>
             $(document).ready(function(){
                 if ($('$button_placement').length){
-                    $('$button_placement').after(\"<div id='hpcb'></div>\");
-                    $('#hpcb').html('');
-                    $('#hpcb').load('index.php?route=extension/hpsb/module/hp_shipping_bundle&product_id=$product_id');
+                    $('$button_placement').after(\"<div id='hpsb'></div>\");
+                    $('#hpsb').html('');
+                    $('#hpsb').load('index.php?route=extension/hpsb/module/hp_shipping_bundle&product_id=$product_id');
                 }
             });
         </script>";

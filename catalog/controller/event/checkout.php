@@ -14,20 +14,7 @@ class Checkout extends \Opencart\System\Engine\Controller {
         } else {
         $data['payment_sub_district_id'] = '';
         }
-        if (isset($this->session->data['payment_address']['village_id'])) {
-        $data['payment_village_id'] = $this->session->data['payment_address']['village_id'];
-        } elseif (isset($this->session->data['shipping_address']['village_id'])) {
-        $data['payment_village_id'] = $this->session->data['shipping_address']['village_id'];
-        } else {
-        $data['payment_village_id'] = '';
-        }
-        if (isset($this->session->data['payment_address']['area_id'])) {
-        $data['payment_area_id'] = $this->session->data['payment_address']['area_id'];
-        } elseif (isset($this->session->data['shipping_address']['area_id'])) {
-        $data['payment_area_id'] = $this->session->data['shipping_address']['area_id'];
-        } else {
-        $data['payment_area_id'] = '';
-        }
+        $this->load->language('extension/hpsb/shipping/hp_shipping_bundle');
         if (isset($this->session->data['shipping_address']['sub_district_id'])) {
         $data['shipping_sub_district_id'] = $this->session->data['shipping_address']['sub_district_id'];
         } elseif (isset($this->session->data['shipping_address']['sub_district_id'])) {
@@ -35,30 +22,34 @@ class Checkout extends \Opencart\System\Engine\Controller {
         } else {
         $data['shipping_sub_district_id'] = '';
         }
-        if (isset($this->session->data['shipping_address']['village_id'])) {
-        $data['shipping_village_id'] = $this->session->data['payment_address']['village_id'];
-        } elseif (isset($this->session->data['shipping_address']['village_id'])) {
-        $data['shipping_village_id'] = $this->session->data['shipping_address']['village_id'];
-        } else {
-        $data['shipping_village_id'] = '';
-        }
-        if (isset($this->session->data['shipping_address']['area_id'])) {
-        $data['shipping_area_id'] = $this->session->data['shipping_address']['area_id'];
-        } elseif (isset($this->session->data['shipping_address']['area_id'])) {
-        $data['shipping_area_id'] = $this->session->data['shipping_address']['area_id'];
-        } else {
-        $data['shipping_area_id'] = '';
-        }
-        $data['village'] = $this->config->get('module_bundle_village');
-        $data['area'] = $this->config->get('module_bundle_area');
+        
+        $route = str_replace('checkout/register', 'extension/hpsb/checkout/register', $route);
+    }
 
-        $template_buffer = $this->getTemplateBuffer($route,$output);
-            $find='<td class="text-end"><a href="{{ order.view }}" data-bs-toggle="tooltip" title="{{ button_view }}" class="btn btn-info"><i class="fa-solid fa-eye"></i></a></td>';
-            $replace='<td class="text-end">
-            {% if order.download_invoice %}<a href="{{ order.download_invoice }}" target="_blank" class="btn btn-warning" data-toggle="tooltip" title="{{ button_invoice }}"><i class="fa fa-file-pdf"></i></a>{% endif %} 
-            <a href="{{ order.view }}" data-bs-toggle="tooltip" title="{{ button_view }}" class="btn btn-info"><i class="fa-solid fa-eye"></i></a>
-            </td>';
-            $output = str_replace( $find, $replace, $template_buffer );
+    public function checkout_checkout(string &$route, array &$data, mixed &$output): void {
+        if ($this->config->get('module_bundle_status')) {
+            if (!$this->customer->isLogged()) {
+            $data['register'] = $this->load->controller('extension/hpsb/checkout/register');
+            } else {
+                $data['register'] = '';
+            }
+        }
+    }
+
+    public function shipping_address_validate(string &$route, array &$args, mixed &$output): void {
+        if (($this->request->get['route'] ?? '') !== 'checkout/shipping_address|save') {
+            return;
+        }
+
+        $json = json_decode($output, true) ?: [];
+
+        $this->load->language('extension/hpsb/shipping/hp_shipping_bundle');
+
+        if (empty($this->request->post['sub_district_id'])) {
+            $json['error']['subdistrict'] = $this->language->get('error_sub_district');
+        }
+
+        $output = json_encode($json);
     }
 
     public function shipping_address(string &$route, array &$data, mixed &$output): void {
@@ -239,27 +230,17 @@ $('input[name=\'city\']').val('');
           <select name="sub_district_id" id="input-shipping-subdistrict" class="form-select"></select>
           <div id="error-shipping-subdistrict" class="invalid-feedback"></div>
         </div>
-        {% if village %}
-        <div class="col mb-3 required">
-          <label for="input-shipping-village" class="form-label">{{ entry_village }}</label>
-          <select name="village_id" id="input-shipping-subdistrict" class="form-select"></select>
-          <div id="error-shipping-village" class="invalid-feedback"></div>
-        </div>
-        {% endif %}
-        {% if area %}
-        <div class="col mb-3 required">
-          <label for="input-shipping-area" class="form-label">{{ entry_area }}</label>
-          <select name="area_id" id="input-shipping-subdistrict" class="form-select"></select>
-          <div id="error-shipping-area" class="invalid-feedback"></div>
-        </div>
-        {% endif %}
         {% for custom_field in custom_fields %}';
         $output = str_replace( $find, $replace, $template_buffer );
 
+        // $template_buffer = $this->getTemplateBuffer($route,$output);
+        // $find = "html += '>' + json['zone'][i]['name'] + '</option>';";
+        // $replace = "var type = '';
+        // html += '>' + json['zone'][i]['name'] + '</option>';";
+        // $output = str_replace( $find, $replace, $template_buffer );
         $template_buffer = $this->getTemplateBuffer($route,$output);
-        $find = "html += '>' + json['zone'][i]['name'] + '</option>';";
-        $replace = "var type = json['zone'][i]['type'] == 'Kota' ? 'Kota' : 'Kab.';
-        html += '>' + json['zone'][i]['name'] + '</option>';";
+        $find = "url: 'index.php?route=checkout/shipping_address.save&language={{ language }}',";
+        $replace = "url: 'index.php?route=extension/hpsb/event/checkout.save&language={{ language }}',";
         $output = str_replace( $find, $replace, $template_buffer );
 
         $template_buffer = $this->getTemplateBuffer($route,$output);
@@ -285,7 +266,7 @@ $('input[name=\'city\']').val('');
     }
 
     public function payment_address(string &$route, array &$data, mixed &$output): void {
-        $this->load->language('extension/hpsb/payment/hp_payment_bundle');
+        $this->load->language('extension/hpsb/shipping/hp_shipping_bundle');
         if (isset($this->session->data['payment_address']['sub_district_id'])) {
         $data['payment_sub_district_id'] = $this->session->data['payment_address']['sub_district_id'];
         } elseif (isset($this->session->data['payment_address']['sub_district_id'])) {
@@ -475,11 +456,13 @@ $('input[name=\'city\']').val('');
         {% for custom_field in custom_fields %}';
         $output = str_replace( $find, $replace, $template_buffer );
 
-        $template_buffer = $this->getTemplateBuffer($route,$output);
-        $find = "html += '>' + json['zone'][i]['name'] + '</option>';";
-        $replace = "var type = json['zone'][i]['type'] == 'Kota' ? 'Kota' : 'Kab.';
-        html += '>' + json['zone'][i]['name'] + '</option>';";
-        $output = str_replace( $find, $replace, $template_buffer );
+        
+
+        // $template_buffer = $this->getTemplateBuffer($route,$output);
+        // $find = "html += '>' + json['zone'][i]['name'] + '</option>';";
+        // $replace = "var type = json['zone'][i]['type'] == 'Kota' ? 'Kota' : 'Kab.';
+        // html += '>' + json['zone'][i]['name'] + '</option>';";
+        // $output = str_replace( $find, $replace, $template_buffer );
 
         $template_buffer = $this->getTemplateBuffer($route,$output);
         $find = "$('#input-payment-zone').html(html);";
@@ -489,6 +472,140 @@ $('input[name=\'city\']').val('');
 
     }
 
+    public function save(): void {
+        $this->load->language('checkout/shipping_address');
+        $this->load->language('extension/hpsb/shipping/hp_shipping_bundle');
+
+        $json = [];
+
+        // Validate cart has products and has stock.
+        if ((!$this->cart->hasProducts() && empty($this->session->data['vouchers'])) || (!$this->cart->hasStock() && !$this->config->get('config_stock_checkout'))) {
+            $json['redirect'] = $this->url->link('checkout/cart', 'language=' . $this->config->get('config_language'), true);
+        }
+
+        // Validate minimum quantity requirements.
+        $products = $this->cart->getProducts();
+
+        foreach ($products as $product) {
+            if (!$product['minimum']) {
+                $json['redirect'] = $this->url->link('checkout/cart', 'language=' . $this->config->get('config_language'), true);
+
+                break;
+            }
+        }
+
+        // Validate if customer is logged in or customer session data is not set
+        if (!$this->customer->isLogged() || !isset($this->session->data['customer'])) {
+            $json['redirect'] = $this->url->link('account/login', 'language=' . $this->config->get('config_language'), true);
+        }
+
+        // Validate if shipping not required
+        if (!$this->cart->hasShipping()) {
+            $json['redirect'] = $this->url->link('checkout/cart', 'language=' . $this->config->get('config_language'), true);
+        }
+
+        if (!$json) {
+            $keys = [
+                'firstname',
+                'lastname',
+                'company',
+                'address_1',
+                'address_2',
+                'city',
+                'postcode',
+                'country_id',
+                'zone_id',
+                'custom_field'
+            ];
+
+            foreach ($keys as $key) {
+                if (!isset($this->request->post[$key])) {
+                    $this->request->post[$key] = '';
+                }
+            }
+
+            if ((oc_strlen($this->request->post['firstname']) < 1) || (oc_strlen($this->request->post['firstname']) > 32)) {
+                $json['error']['firstname'] = $this->language->get('error_firstname');
+            }
+
+            if ((oc_strlen($this->request->post['lastname']) < 1) || (oc_strlen($this->request->post['lastname']) > 32)) {
+                $json['error']['lastname'] = $this->language->get('error_lastname');
+            }
+
+            if ((oc_strlen($this->request->post['address_1']) < 3) || (oc_strlen($this->request->post['address_1']) > 128)) {
+                $json['error']['address_1'] = $this->language->get('error_address_1');
+            }
+
+            if ((oc_strlen($this->request->post['city']) < 2) || (oc_strlen($this->request->post['city']) > 128)) {
+                $json['error']['city'] = $this->language->get('error_city');
+            }
+
+            $this->load->model('localisation/country');
+
+            $country_info = $this->model_localisation_country->getCountry((int)$this->request->post['country_id']);
+
+            if ($country_info && $country_info['postcode_required'] && (oc_strlen($this->request->post['postcode']) < 2 || oc_strlen($this->request->post['postcode']) > 10)) {
+                $json['error']['postcode'] = $this->language->get('error_postcode');
+            }
+
+            if ($this->request->post['country_id'] == '') {
+                $json['error']['country'] = $this->language->get('error_country');
+            }
+
+            if ($this->request->post['zone_id'] == '') {
+                $json['error']['zone'] = $this->language->get('error_zone');
+            }
+
+            if ($this->request->post['sub_district_id'] == '') {
+                $json['error']['subdistrict'] = $this->language->get('error_sub_district');
+            }
+
+            // Custom field validation
+            $this->load->model('account/custom_field');
+
+            $custom_fields = $this->model_account_custom_field->getCustomFields($this->customer->getGroupId());
+
+            foreach ($custom_fields as $custom_field) {
+                if ($custom_field['location'] == 'address') {
+                    if ($custom_field['required'] && empty($this->request->post['custom_field'][$custom_field['custom_field_id']])) {
+                        $json['error']['custom_field_' . $custom_field['custom_field_id']] = sprintf($this->language->get('error_custom_field'), $custom_field['name']);
+                    } elseif (($custom_field['type'] == 'text') && !empty($custom_field['validation']) && !preg_match(html_entity_decode($custom_field['validation'], ENT_QUOTES, 'UTF-8'), $this->request->post['custom_field'][$custom_field['custom_field_id']])) {
+                        $json['error']['custom_field_' . $custom_field['custom_field_id']] = sprintf($this->language->get('error_regex'), $custom_field['name']);
+                    }
+                }
+            }
+        }
+
+        if (!$json) {
+            // If no default address add it
+            $address_id = $this->customer->getAddressId();
+
+            if (!$address_id) {
+                $this->request->post['default'] = 1;
+            }
+
+            $this->load->model('account/address');
+
+            $json['address_id'] = $this->model_account_address->addAddress($this->customer->getId(), $this->request->post);
+
+            $json['addresses'] = $this->model_account_address->getAddresses($this->customer->getId());
+
+            $this->session->data['shipping_address'] = $this->model_account_address->getAddress($this->customer->getId(), $json['address_id']);
+
+            $json['success'] = $this->language->get('text_success');
+
+            // Clear payment and shipping methods
+            unset($this->session->data['shipping_method']);
+            unset($this->session->data['shipping_methods']);
+            unset($this->session->data['payment_method']);
+            unset($this->session->data['payment_methods']);
+        }
+
+        $this->response->addHeader('Content-Type: application/json');
+        $this->response->setOutput(json_encode($json));
+    }
+
+  
     protected function getTemplateBuffer( $route, $event_template_buffer ) {
         // if there already is a modified template from view/*/before events use that one
         if ($event_template_buffer) {

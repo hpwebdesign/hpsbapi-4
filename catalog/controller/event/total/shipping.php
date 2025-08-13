@@ -75,7 +75,7 @@ class Shipping extends \Opencart\System\Engine\Controller {
 
 		$output = str_replace("html += '>' + json['zone'][i]['name'] + '</option>';", "
 		
-		var type = json['zone'][i]['type'] == 'Kota' ? 'Kota' : 'Kab.';
+		var type = '';
 		html += '>' + type + ' ' + json['zone'][i]['name'] + '</option>';
 		
 		", $output);
@@ -84,7 +84,7 @@ class Shipping extends \Opencart\System\Engine\Controller {
 
 		$shipping_html = "
 		if (json['shipping_methods'][i]['quote'][j]['image']) {
-			html +=  '<label for=\"input-shipping-method-' + code + '\"><img src=\"' + json['shipping_methods'][i]['quote'][j]['image'] +'\" />' + json['shipping_methods'][i]['quote'][j]['name'] + ' - ' + json['shipping_methods'][i]['quote'][j]['text'] + ' ( ' + json['shipping_methods'][i]['quote'][j]['weight']  + '' + json['shipping_methods'][i]['quote'][j]['text_kg']  + ', ' + json['shipping_methods'][i]['quote'][j]['etd']  + '' + json['shipping_methods'][i]['quote'][j]['text_day'] + ') </label>';
+			html +=  '<label for=\"input-shipping-method-' + code + '\"><img src=\"' + json['shipping_methods'][i]['quote'][j]['image'] +'\" />' + json['shipping_methods'][i]['quote'][j]['name'] + ' - ' + json['shipping_methods'][i]['quote'][j]['text'] + ' (' + json['shipping_methods'][i]['quote'][j]['weight']  + '' + json['shipping_methods'][i]['quote'][j]['text_kg']  + (json['shipping_methods'][i]['quote'][j]['etd'] ? ', ' + json['shipping_methods'][i]['quote'][j]['etd'] : '') + ')</label>';
 			} else {
 			html += '  <label for=\"input-shipping-method-' + code + '\">' + json['shipping_methods'][i]['quote'][j]['name'] + ' - ' + json['shipping_methods'][i]['quote'][j]['text'] + '</label>';
 		}
